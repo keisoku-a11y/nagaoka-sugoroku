@@ -315,7 +315,8 @@ button{ font-family: inherit; }
 @keyframes goalShine{ from{ transform: translateX(-70%); } to{ transform: translateX(70%); } }
 .tile.is-current{
   z-index: 2;
-  box-shadow: 0 0 0 2.5px #ff9d3c, 0 0 14px 2px rgba(255, 150, 60, .6), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --pc: #ff9d3c;
+  box-shadow: 0 0 0 3px var(--pc), 0 0 16px 3px var(--pc), inset 0 1px 0 rgba(255, 255, 255, .85);
 }
 .tile.is-bump{ animation: tileBump .34s ease; }
 @keyframes tileBump{
@@ -343,21 +344,44 @@ button{ font-family: inherit; }
 
 /* ---------- players ---------- */
 .players{
+  position: relative;
   width: var(--bw); flex: none;
   display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 5px;
 }
+/* いま操作中のプレイヤーのチップの上に出す「いまの番」ふきだし */
+.turn-flag{
+  position: absolute; top: -13px; left: 50%; z-index: 6; pointer-events: none;
+  display: none; align-items: center; height: 18px; padding: 0 8px; border-radius: 999px;
+  background: var(--pcd, #c84122); color: #fff; font-size: 9.5px; font-weight: 900; letter-spacing: .03em; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .32), 0 0 0 1.5px rgba(255, 255, 255, .92);
+  transform: translateX(-50%);
+  animation: flagBob 1.15s ease-in-out infinite;
+}
+.turn-flag.show{ display: inline-flex; }
+@keyframes flagBob{ 0%, 100%{ transform: translate(-50%, 0); } 50%{ transform: translate(-50%, -3px); } }
 .pchip{
   position: relative; min-width: 0; overflow: hidden;
   border-radius: 14px; border: 1.5px solid #e7d8bb; padding: 6px 4px 5px 7px;
   background: rgba(255, 253, 247, .88);
   display: flex; flex-direction: column; gap: 1px;
-  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease, opacity .2s ease, filter .2s ease;
 }
 .pchip::before{ content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--pc); opacity: .88; }
+.pchip:not(.is-current){ opacity: .68; filter: saturate(.7); }
 .pchip.is-current{
-  background: #fffdf6; border-color: var(--pc); transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(40, 30, 10, .16), 0 0 0 1px var(--pc);
+  opacity: 1; filter: none; z-index: 2;
+  background: linear-gradient(135deg, var(--pcd) 0%, var(--pcd) 58%, var(--pc) 145%);
+  border-color: rgba(255, 255, 255, .92);
+  transform: translateY(1px) scale(1.035);
+  box-shadow: 0 6px 16px rgba(15, 20, 50, .28), 0 0 0 2px var(--pc), 0 0 0 4px rgba(255, 255, 255, .4);
 }
+.pchip.is-current::before{ background: rgba(255, 255, 255, .92); opacity: 1; }
+.pchip.is-current .pchip-name,
+.pchip.is-current .pchip-score,
+.pchip.is-current .pchip-score b{ color: #fff; }
+.pchip.is-current .pchip-score span{ color: rgba(255, 255, 255, .86); }
+.pchip.is-current .pchip-token{ border-color: rgba(255, 255, 255, .95); }
+.pchip.is-current .pstat.ghost{ color: rgba(255, 255, 255, .8); }
 .pchip.is-finished{ background: rgba(244, 240, 228, .82); }
 .pchip.is-finished .pchip-score{ opacity: .82; }
 .pchip-top{ display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 5px; }
@@ -382,11 +406,28 @@ button{ font-family: inherit; }
 /* ---------- dice / control panel ---------- */
 .control-panel{
   position: relative; width: var(--bw); flex: none;
-  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 8px 10px 9px;
   border-radius: 20px; border: 1.5px solid #ead9b8;
   background: linear-gradient(180deg, #fffdf8, #fbf3e2);
   box-shadow: 0 5px 16px rgba(80, 55, 20, .14), inset 0 1px 0 #fff;
 }
+/* いま誰の番かを大きく示すターンバナー（プレイヤーカラーで塗り分け） */
+.turn-banner{
+  --pc: #ff7a59; --pcd: #c84122;
+  display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 10px 4px 5px;
+  border-radius: 13px; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, var(--pcd) 0%, var(--pcd) 55%, var(--pc) 145%);
+  box-shadow: 0 2px 6px rgba(15, 20, 50, .2), inset 0 1px 0 rgba(255, 255, 255, .28);
+  transition: background .3s ease, box-shadow .3s ease;
+}
+.turn-banner.is-neutral{ background: linear-gradient(180deg, #34447f, #1c2a5e); }
+.tb-token{
+  width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; line-height: 1; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+}
+.tb-main{ font-size: 14px; font-weight: 900; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(0, 0, 0, .28); }
+.tb-sub{ margin-left: auto; flex: none; max-width: 48%; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: rgba(255, 255, 255, .93); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.control-body{ display: flex; align-items: center; gap: 12px; }
 .dice-box{ position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
 .die{
   width: 54px; height: 54px; border-radius: 13px;
@@ -416,13 +457,8 @@ button{ font-family: inherit; }
   transition: opacity .2s ease, transform .25s cubic-bezier(.2, 1.5, .4, 1);
 }
 .bonus-banner.show{ opacity: 1; transform: translate(-50%, 0) scale(1); }
-.control-right{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.turn-text{
-  display: flex; align-items: center; gap: 6px; min-height: 17px;
-  font-size: 12px; font-weight: 800; color: #333a5e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.turn-text .dot{ width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--pc, #ff7a59); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, .08); }
-.btn-roll{ width: 100%; min-height: 46px; padding: 9px 10px; border-radius: 15px; font-size: 16px; letter-spacing: .06em; white-space: nowrap; }
+.control-right{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.btn-roll{ width: 100%; min-height: 48px; padding: 9px 10px; border-radius: 15px; font-size: 16px; letter-spacing: .06em; white-space: nowrap; }
 
 /* ---------- toast ---------- */
 .toast{
@@ -622,7 +658,7 @@ button{ font-family: inherit; }
    COMPACT HEIGHT (small phones)
    ========================================================= */
 @media (max-height: 730px){
-  .screen-game{ --chrome: 200px; }
+  .screen-game{ --chrome: 214px; }
   .game-header{ height: calc(40px + env(safe-area-inset-top)); padding-left: 12px; padding-right: 8px; }
   .mini-logo{ font-size: 14.5px; }
   .hbtn{ width: 30px; height: 30px; font-size: 13px; }
@@ -638,14 +674,19 @@ button{ font-family: inherit; }
   .pchip-meta{ padding-left: 4px; height: 15px; font-size: 9px; }
   .gift{ font-size: 10px; }
   .pstat{ font-size: 8px; padding: 1px 4px; }
-  .control-panel{ padding: 7px 10px; gap: 10px; border-radius: 17px; }
+  .control-panel{ padding: 6px 8px 7px; gap: 5px; border-radius: 17px; }
+  .turn-banner{ min-height: 25px; padding: 3px 8px 3px 4px; border-radius: 10px; gap: 6px; }
+  .tb-token{ width: 19px; height: 19px; font-size: 10px; }
+  .tb-main{ font-size: 12.5px; }
+  .tb-sub{ font-size: 9.5px; }
+  .control-body{ gap: 10px; }
   .dice-box{ width: 48px; height: 48px; }
   .die{ width: 46px; height: 46px; border-radius: 11px; padding: 6px; box-shadow: 0 3px 0 #c9cfe2, 0 6px 10px rgba(20, 30, 70, .22), inset 0 1px 0 #fff; }
   .pip{ width: 8px; height: 8px; }
   .die[data-face="1"] .pip:nth-child(5){ width: 10px; height: 10px; }
-  .control-right{ gap: 4px; }
-  .turn-text{ font-size: 11px; min-height: 15px; }
-  .btn-roll{ min-height: 40px; padding: 7px 10px; font-size: 15px; border-radius: 13px; }
+  .btn-roll{ min-height: 42px; padding: 7px 10px; font-size: 15px; border-radius: 13px; }
+  .pchip.is-current{ transform: translateY(1px) scale(1.03); box-shadow: 0 4px 12px rgba(15, 20, 50, .28), 0 0 0 1.5px var(--pc), 0 0 0 3px rgba(255, 255, 255, .4); }
+  .turn-flag{ top: -12px; height: 16px; font-size: 9px; padding: 0 7px; }
   .screen-title{ padding-bottom: 78px; }
   .title-lead{ margin-top: 10px; line-height: 1.8; }
   .title-actions{ margin-top: 16px; gap: 9px; }
@@ -792,14 +833,14 @@ button{ font-family: inherit; }
   .pchip-score{ padding-left: 4px; }
   .pchip-score b{ font-size: 16px; }
   .pchip-meta{ padding-left: 4px; height: 15px; font-size: 9.5px; }
-  .control-panel{ grid-column: 2; grid-row: 2; width: 100%; align-self: start; padding: 8px 10px; gap: 10px; border-radius: 17px; }
-  .dice-box{ width: 48px; height: 48px; }
-  .die{ width: 46px; height: 46px; border-radius: 11px; padding: 6px; box-shadow: 0 3px 0 #c9cfe2, 0 6px 10px rgba(20, 30, 70, .22), inset 0 1px 0 #fff; }
-  .pip{ width: 8px; height: 8px; }
-  .die[data-face="1"] .pip:nth-child(5){ width: 10px; height: 10px; }
-  .control-right{ gap: 4px; }
-  .turn-text{ font-size: 11px; min-height: 15px; }
-  .btn-roll{ min-height: 40px; padding: 7px 10px; font-size: 15px; border-radius: 13px; }
+  .control-panel{ grid-column: 2; grid-row: 2; width: 100%; align-self: start; padding: 6px 8px; gap: 5px; border-radius: 16px; }
+  .turn-banner{ min-height: 24px; }
+  .control-body{ gap: 8px; }
+  .dice-box{ width: 46px; height: 46px; }
+  .die{ width: 44px; height: 44px; border-radius: 10px; padding: 5px; }
+  .pip{ width: 7.5px; height: 7.5px; }
+  .die[data-face="1"] .pip:nth-child(5){ width: 9.5px; height: 9.5px; }
+  .btn-roll{ min-height: 40px; padding: 6px 10px; font-size: 14px; border-radius: 12px; }
   .toast{ top: calc(42px + env(safe-area-inset-top)); }
 }
 @media (prefers-reduced-motion: reduce){
@@ -884,15 +925,21 @@ button{ font-family: inherit; }
       <div class="board-wrap"><div id="board" class="board" aria-label="すごろく盤面"></div></div>
       <section id="players" class="players" aria-label="プレイヤー"></section>
       <section class="control-panel" aria-label="サイコロ">
-        <div class="dice-box">
-          <div id="die" class="die" data-face="5" aria-hidden="true">
-            <i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i>
-          </div>
-          <div id="bonus-banner" class="bonus-banner" role="status">🎆 花火ボーナス！ +1俵</div>
+        <div id="turn-banner" class="turn-banner" aria-live="polite">
+          <span id="tb-token" class="tb-token" aria-hidden="true">🎆</span>
+          <span id="turn-text" class="tb-main"></span>
+          <span id="tb-sub" class="tb-sub"></span>
         </div>
-        <div class="control-right">
-          <div id="turn-text" class="turn-text" aria-live="polite"></div>
-          <button id="btn-roll" class="btn btn-primary btn-roll" type="button" disabled>🎲 サイコロを振る</button>
+        <div class="control-body">
+          <div class="dice-box">
+            <div id="die" class="die" data-face="5" aria-hidden="true">
+              <i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i>
+            </div>
+            <div id="bonus-banner" class="bonus-banner" role="status">🎆 花火ボーナス！ +1俵</div>
+          </div>
+          <div class="control-right">
+            <button id="btn-roll" class="btn btn-primary btn-roll" type="button" disabled>🎲 サイコロを振る</button>
+          </div>
         </div>
       </section>
     </main>
@@ -1037,10 +1084,10 @@ const GIFT_VALUE = 2; // おみやげ1個 = 2俵
 const SAVE_KEY = 'nagaoka-sugoroku-save-v1'; // 自動保存（つづきから）の保存先
 const GOAL_BONUS = [5, 3, 1, 0];
 const PLAYER_META = [
-  { token:'🎆', color:'#ff7a59' },
-  { token:'🐟', color:'#3f8cff' },
-  { token:'🌾', color:'#2fae74' },
-  { token:'🐂', color:'#9a6bff' }
+  { token:'🎆', color:'#ff7a59', dark:'#c84122' },
+  { token:'🐟', color:'#3f8cff', dark:'#1e59c4' },
+  { token:'🌾', color:'#2fae74', dark:'#15734b' },
+  { token:'🐂', color:'#9a6bff', dark:'#6338cc' }
 ];
 const CIRCLED = ['', '①', '②', '③'];
 
@@ -1489,7 +1536,7 @@ function buildPlayers(){
     players.push({
       id: i,
       name: i === 0 ? 'あなた' : (cpu ? 'CPU' + CIRCLED[i] : (i + 1) + 'P'),
-      token: info.token, color: info.color, cpu,
+      token: info.token, color: info.color, colorDark: info.dark, cpu,
       pos: 0, kome: 0, gifts: [], rest: 0, finished: false, finishOrder: 0, goalBonus: 0
     });
   }
@@ -1530,7 +1577,7 @@ function resumeGame(){
     const gifts = Array.isArray(s.gifts) ? s.gifts.filter((g) => Object.prototype.hasOwnProperty.call(GIFT_EMOJI, g)).slice(0, 24) : [];
     const fin = !!s.finished;
     players.push({
-      id: i, name, token: meta.token, color: meta.color, cpu,
+      id: i, name, token: meta.token, color: meta.color, colorDark: meta.dark, cpu,
       pos: fin ? GOAL : clamp(Math.floor(Number(s.pos) || 0), 0, GOAL - 1),
       kome: Math.max(0, Math.floor(Number(s.kome) || 0)),
       gifts,
@@ -1583,6 +1630,19 @@ function applyBoardLayout(){
     el.style.gridRow = String(p.row);
     el.style.gridColumn = String(p.col);
   });
+  positionTurnFlag();
+}
+
+// 「いまの番」ふきだしを、いま操作中のプレイヤーのチップの真上に合わせる
+function positionTurnFlag(){
+  const wrap = $('#players'), flag = $('#turn-flag');
+  if (!wrap || !flag) return;
+  const activeChip = wrap.querySelector('.pchip.is-current');
+  if (!G || !activeChip) { flag.classList.remove('show'); return; }
+  const act = G.players[G.current];
+  flag.style.left = (activeChip.offsetLeft + activeChip.offsetWidth / 2) + 'px';
+  flag.style.setProperty('--pcd', (act && (act.colorDark || act.color)) || '#c84122');
+  flag.classList.add('show');
 }
 
 function renderBoard(){
@@ -1624,7 +1684,7 @@ function renderTokens(){
   $$('#board .tile.is-current').forEach((el) => el.classList.remove('is-current'));
   if (cur && !cur.finished && !G.over) {
     const tile = $('#board .tile[data-i="' + cur.pos + '"]');
-    if (tile) tile.classList.add('is-current');
+    if (tile) { tile.classList.add('is-current'); tile.style.setProperty('--pc', cur.color); }
   }
 }
 
@@ -1641,51 +1701,71 @@ function renderPlayers(){
     else if (p.rest > 0) status = '<span class="pstat rest">😴 休み</span>';
     let meta = giftIcons + status;
     if (!meta) meta = '<span class="pstat ghost">' + (p.cpu ? 'CPU' : '\u00a0') + '</span>';
-    return '<div class="pchip' + (cur ? ' is-current' : '') + (p.finished ? ' is-finished' : '') + '" style="--pc:' + p.color + '" data-p="' + p.id + '">' +
+    return '<div class="pchip' + (cur ? ' is-current' : '') + (p.finished ? ' is-finished' : '') + '" style="--pc:' + p.color + ';--pcd:' + (p.colorDark || p.color) + '" data-p="' + p.id + '">' +
       '<div class="pchip-top"><span class="pchip-token">' + p.token + '</span><span class="pchip-name">' + p.name + '</span></div>' +
       '<div class="pchip-score"><b>' + totalScore(p) + '</b><span>俵</span></div>' +
       '<div class="pchip-meta">' + meta + '</div>' +
     '</div>';
-  }).join('');
+  }).join('') + '<div id="turn-flag" class="turn-flag" aria-hidden="true">▼ いまの番</div>';
+  positionTurnFlag();
 }
 
 function refreshControls(){
-  const btn = $('#btn-roll'), txt = $('#turn-text');
-  if (!G) { btn.disabled = true; btn.textContent = '🎲 サイコロを振る'; txt.innerHTML = ''; return; }
+  const btn = $('#btn-roll'), txt = $('#turn-text'), sub = $('#tb-sub'), tok = $('#tb-token'), ban = $('#turn-banner');
+  if (!ban) return;
+  if (!G) {
+    btn.disabled = true; btn.textContent = '🎲 サイコロを振る';
+    txt.textContent = ''; sub.textContent = ''; tok.textContent = '🎆';
+    ban.classList.add('is-neutral');
+    return;
+  }
   const p = G.players[G.current];
-  const dot = p ? '<span class="dot" style="--pc:' + p.color + '"></span>' : '';
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  let main = '', subText = '', neutral = false;
   btn.classList.remove('is-ready');
   switch (G.phase) {
     case 'await-roll':
-      btn.disabled = !!p.cpu;
-      btn.textContent = p.cpu ? 'CPUが振ります…' : '🎲 サイコロを振る';
-      if (!p.cpu) btn.classList.add('is-ready');
-      txt.innerHTML = dot + (p.cpu ? esc(p.name) + ' の番…' : (p.id === 0 ? 'あなたの番！ サイコロを振ってね' : esc(p.name) + ' の番！ サイコロを振ってね'));
+      if (p.cpu) {
+        btn.disabled = true; btn.textContent = 'CPUが振ります…';
+        main = p.name + 'の番…'; subText = '自動で振ります';
+      } else {
+        btn.disabled = false; btn.textContent = '🎲 サイコロを振る'; btn.classList.add('is-ready');
+        main = (p.id === 0 ? 'あなたの番！' : p.name + 'の番！'); subText = 'サイコロを振ってね';
+      }
       break;
     case 'rolling':
       btn.disabled = true; btn.textContent = '🎲 コロコロ…';
-      txt.innerHTML = dot + esc(p.name) + ' がサイコロを振っています';
+      main = p.name + 'が振っています'; subText = 'ドキドキ…';
       break;
     case 'moving':
       btn.disabled = true; btn.textContent = '👣 移動中…';
-      txt.innerHTML = dot + esc(p.name) + ' が移動中';
+      main = p.name + 'が移動中'; subText = '';
       break;
     case 'resolve':
-      btn.disabled = true; btn.textContent = '📜 マスの指示を確認中…';
-      txt.innerHTML = dot + esc(p.name) + ' の番';
+      btn.disabled = true; btn.textContent = '📜 マスを確認中…';
+      main = p.name + 'の番'; subText = 'マスの指示を確認';
       break;
     case 'rest':
       btn.disabled = true; btn.textContent = '😴 おやすみ中…';
-      txt.innerHTML = dot + (p ? esc(p.name) + ' は おやすみ' : '');
+      main = p ? p.name + 'は1回休み' : 'おやすみ'; subText = 'つぎの人へ…';
       break;
     case 'result':
       btn.disabled = true; btn.textContent = '🎉 表彰式！';
-      txt.innerHTML = dot + 'みんな ゴールしたよ！';
+      main = 'みんな ゴールしたよ！'; subText = '表彰式へ'; neutral = true;
       break;
     default:
-      btn.disabled = true; btn.textContent = '🎲 サイコロを振る'; txt.innerHTML = '';
+      btn.disabled = true; btn.textContent = '🎲 サイコロを振る';
+      main = 'じゅんび中…'; subText = ''; neutral = true;
   }
+  if (p && !neutral) {
+    ban.style.setProperty('--pc', p.color);
+    ban.style.setProperty('--pcd', p.colorDark || p.color);
+    tok.textContent = p.token;
+  } else {
+    neutral = true; tok.textContent = '🎆';
+  }
+  ban.classList.toggle('is-neutral', neutral);
+  txt.textContent = main;
+  sub.textContent = subText;
 }
 
 const CIRCLED_NUM = ['', '①', '②', '③'];
@@ -2169,6 +2249,7 @@ function bindEvents(){
   if (landMQ && landMQ.addEventListener) landMQ.addEventListener('change', onOrient);
   else if (landMQ && landMQ.addListener) landMQ.addListener(onOrient);
   window.addEventListener('orientationchange', () => setTimeout(applyBoardLayout, 120));
+  window.addEventListener('resize', () => { requestAnimationFrame(positionTurnFlag); });
 }
 
 /* デバッグ・自動テスト用フック（通常プレイには影響しません） */
