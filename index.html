@@ -556,6 +556,22 @@ button{ font-family: inherit; }
 }
 .overlay.show .modal{ transform: translateY(0) scale(1); }
 .m-top{ display: flex; align-items: center; gap: 12px; }
+/* メッセージが「どのプレイヤーの出来事か」を示す帯（ターンバナーと同じ色・トークン） */
+.m-who{
+  --pc: #ff7a59; --pcd: #c84122;
+  display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 12px; padding: 4px 12px 4px 4px;
+  border-radius: 12px; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, var(--pcd) 0%, var(--pcd) 55%, var(--pc) 145%);
+  box-shadow: 0 2px 6px rgba(15, 20, 50, .2), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.m-who-token{
+  width: 27px; height: 27px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; line-height: 1; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+}
+.m-who-text{ display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+.m-who-name{ flex: none; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .24); color: #fff; font-size: 13px; font-weight: 900; letter-spacing: .02em; }
+.m-who-act{ overflow: hidden; text-overflow: ellipsis; }
+.goal-modal .m-who{ margin-bottom: 8px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .32), 0 2px 8px rgba(0, 0, 0, .3); }
 .m-icon{
   width: 58px; height: 58px; flex: none; border-radius: 18px; display: grid; place-items: center;
   font-size: 30px; line-height: 1; border: 2px solid #f0c876;
@@ -708,6 +724,11 @@ button{ font-family: inherit; }
   .result-trivia{ margin-top: 8px; }
   .result-actions{ margin-top: 10px; gap: 8px; }
   .modal{ padding: 15px 14px 13px; border-radius: 21px; }
+  .m-who{ min-height: 32px; margin-bottom: 9px; padding: 3px 10px 3px 3px; border-radius: 10px; gap: 7px; }
+  .m-who-token{ width: 24px; height: 24px; font-size: 13px; }
+  .m-who-text{ font-size: 12px; gap: 5px; }
+  .m-who-name{ font-size: 12px; padding: 1.5px 8px; }
+  .goal-modal .m-who{ margin-bottom: 6px; }
   .howto-list{ margin-top: 9px; gap: 5px; }
   .howto-list li{ padding: 5px 9px; font-size: 12px; line-height: 1.55; border-radius: 11px; }
   .howto-note{ margin-top: 7px; line-height: 1.5; }
@@ -1903,11 +1924,21 @@ function autoBarHtml(ms){
   return '<div class="auto-bar"><i style="animation-duration:' + Math.max(60, Math.round(ms)) + 'ms"></i></div>';
 }
 
-function tileModalHtml(t, idx, badge, tone, btnLabel, opts){
+// メッセージの一番上に「誰の出来事か」を色・トークン・名前で示す帯
+function playerBarHtml(p, action){
+  const name = p.id === 0 ? 'あなた' : p.name;
+  return '<div class="m-who" style="--pc:' + p.color + ';--pcd:' + (p.colorDark || p.color) + '">' +
+    '<span class="m-who-token" aria-hidden="true">' + p.token + '</span>' +
+    '<span class="m-who-text"><span class="m-who-name">' + name + '</span><span class="m-who-act">' + action + '</span></span>' +
+  '</div>';
+}
+
+function tileModalHtml(p, t, idx, badge, tone, btnLabel, opts){
   opts = opts || {};
   const btnAttr = opts.action ? 'data-action="' + opts.action + '"' : 'data-next';
   const note = opts.autoMs ? '<p class="m-auto-note">自動で進みます…</p>' : '';
-  return '<div class="m-top">' +
+  return playerBarHtml(p, 'が止まったマス') +
+    '<div class="m-top">' +
       '<div class="m-icon t-' + t.type + '">' + t.icon + '</div>' +
       '<div class="m-head"><div class="m-kicker">マス ' + idx + ' ／ 全34マス</div><h3 class="m-title" id="modal-title">' + t.title + '</h3></div>' +
     '</div>' +
@@ -1957,7 +1988,7 @@ function openTileFor(p, idx){
   if (!G) return;
   renderPlayers(); renderTokens();
   const wait = p.cpu ? autoMs * speed : 0;
-  Modal.open(tileModalHtml(t, idx, badge, tone, 'つぎへ ▶', { autoMs: wait }), {
+  Modal.open(tileModalHtml(p, t, idx, badge, tone, 'つぎへ ▶', { autoMs: wait }), {
     cls: 'tile-modal', autoMs: wait, onClose: after
   });
 }
@@ -1974,8 +2005,9 @@ function drawCard(){
   return CARDS[idx];
 }
 
-function cardModalHtml(card, res, autoMs){
-  return '<div class="m-card">' +
+function cardModalHtml(p, card, res, autoMs){
+  return playerBarHtml(p, 'が引いたカード') +
+    '<div class="m-card">' +
       '<div class="m-kicker center">🎴 ハプニングカード</div>' +
       '<div class="m-card-icon">' + card.icon + '</div>' +
       '<h3 class="m-title center" id="modal-title">' + card.title + '</h3>' +
@@ -2043,15 +2075,15 @@ function openCardTile(p, idx){
     renderPlayers(); renderTokens();
     sfx.card();
     const wait = p.cpu ? 4000 * speed : 0;
-    m.replace(cardModalHtml(card, res, wait), { cls: 'card-modal', autoMs: wait, onClose: res.after });
+    m.replace(cardModalHtml(p, card, res, wait), { cls: 'card-modal', autoMs: wait, onClose: res.after });
   };
   if (p.cpu) {
     const wait = 1250 * speed;
-    Modal.open(tileModalHtml(t, idx, '🎴 ハプニングカードを引く！', 'card', 'カードを引く', { action: 'draw', autoMs: wait }), {
+    Modal.open(tileModalHtml(p, t, idx, '🎴 ハプニングカードを引く！', 'card', 'カードを引く', { action: 'draw', autoMs: wait }), {
       cls: 'tile-modal', autoActionMs: wait, autoAction: doDraw, actions: { draw: doDraw }
     });
   } else {
-    Modal.open(tileModalHtml(t, idx, '🎴 ハプニングカードを引く！', 'card', 'カードを引く', { action: 'draw' }), {
+    Modal.open(tileModalHtml(p, t, idx, '🎴 ハプニングカードを引く！', 'card', 'カードを引く', { action: 'draw' }), {
       cls: 'tile-modal', actions: { draw: doDraw }
     });
   }
@@ -2070,10 +2102,11 @@ function onGoal(p){
   const giftsTxt = p.gifts.length ? p.gifts.length + '個 × 2俵 = +' + giftsBonus + '俵' : 'なし（0俵）';
   const autoMs = p.cpu ? 3400 * speed : 0;
   const html =
+    playerBarHtml(p, 'がゴール！') +
     '<div class="goal-deco" aria-hidden="true"><span>🎆</span><span>✨</span><span>🎇</span></div>' +
     '<div class="m-kicker center">🏁 GOAL!! ／ ' + order + '着</div>' +
     '<h3 class="m-title center" id="modal-title">' + (order === 1 ? '1着ゴール！おめでとう！' : order + '着でゴール！') + '</h3>' +
-    '<p class="m-desc center">' + p.name + '、長岡まつり大花火大会に到着！</p>' +
+    '<p class="m-desc center">長岡まつり大花火大会に到着！</p>' +
     '<div class="m-breakdown">' +
       '<div><span>米俵</span><b>' + p.kome + '俵</b></div>' +
       '<div><span>おみやげ</span><b>' + giftsTxt + '</b></div>' +
