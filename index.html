@@ -126,6 +126,8 @@ button{ font-family: inherit; }
 }
 .title-lead b{ color: #ffd36e; font-size: 1.12em; }
 .title-actions{ margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.title-tools{ display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: nowrap; }
+.title-tools .btn-md{ padding: 11px 18px; }
 .btn-title{
   width: min(100%, 272px); display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   font-size: clamp(19px, 5.6vw, 22px); letter-spacing: .16em; padding: 16px 26px 16px 30px;
@@ -670,6 +672,17 @@ button{ font-family: inherit; }
 .howto-list b{ color: var(--ink); }
 .howto-note{ margin: 11px 0 0; font-size: 10.5px; line-height: 1.6; color: #9a8c6f; }
 
+/* settings modal */
+.modal.settings-modal{ width: min(100%, 400px); }
+.set-row{ margin-top: 13px; }
+.set-label{ display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #5a4a30; letter-spacing: .03em; margin-bottom: 6px; }
+.set-row .seg{ padding: 4px; }
+.set-row .seg button{ padding: 9px 4px; font-size: 12.5px; }
+.set-row .seg-wait button{ font-size: clamp(10.5px, 3.05vw, 12.5px); padding-left: 2px; padding-right: 2px; }
+.set-hint{ margin: 7px 2px 0; font-size: 10.8px; line-height: 1.65; color: #8f7f63; font-weight: 500; }
+.set-note{ margin: 12px 0 0; font-size: 10.5px; line-height: 1.6; color: #9a8c6f; }
+.settings-modal .m-actions{ margin-top: 14px; }
+
 /* =========================================================
    COMPACT HEIGHT (small phones)
    ========================================================= */
@@ -729,6 +742,12 @@ button{ font-family: inherit; }
   .m-who-text{ font-size: 12px; gap: 5px; }
   .m-who-name{ font-size: 12px; padding: 1.5px 8px; }
   .goal-modal .m-who{ margin-bottom: 6px; }
+  .set-row{ margin-top: 9px; }
+  .set-label{ margin-bottom: 4px; font-size: 12px; }
+  .set-row .seg button{ padding: 8px 4px; }
+  .set-hint{ margin-top: 5px; }
+  .set-note{ margin-top: 8px; }
+  .settings-modal .m-actions{ margin-top: 10px; }
   .howto-list{ margin-top: 9px; gap: 5px; }
   .howto-list li{ padding: 5px 9px; font-size: 12px; line-height: 1.55; border-radius: 11px; }
   .howto-note{ margin-top: 7px; line-height: 1.5; }
@@ -792,10 +811,11 @@ button{ font-family: inherit; }
   .continue-box{ display: contents; }
   #btn-continue{ order: 1; }
   #btn-start{ order: 2; }
-  #btn-howto{ order: 3; }
+  .title-tools{ order: 3; gap: 8px; }
   .continue-info{ order: 4; flex: 0 0 100%; max-width: 580px; padding: 4px 12px; font-size: 10.5px; line-height: 1.55; }
   .continue-discard{ order: 5; font-size: 10px; padding: 0 8px; }
-  .btn-title.is-secondary{ min-height: 44px; padding: 8px 22px; font-size: 16px; }
+  .btn-title.is-secondary{ min-width: 176px; min-height: 44px; padding: 8px 22px; font-size: 16px; }
+  .title-tools .btn-md{ padding: 10px 15px; }
   .title-chips{ display: none; }
   .title-wave{ height: 44px; }
   .title-note{ bottom: 3px; font-size: 9px; }
@@ -892,7 +912,10 @@ button{ font-family: inherit; }
           <button id="btn-discard" class="continue-discard" type="button">保存データを消す</button>
         </div>
         <button id="btn-start" class="btn btn-primary btn-xl btn-title" type="button"><span class="btn-dice">🎲</span>あそぶ</button>
-        <button id="btn-howto" class="btn btn-ghost btn-md" type="button">📖 あそびかた</button>
+        <div class="title-tools">
+          <button id="btn-howto" class="btn btn-ghost btn-md" type="button">📖 あそびかた</button>
+          <button id="btn-settings" class="btn btn-ghost btn-md" type="button">⚙️ せってい</button>
+        </div>
       </div>
       <div class="title-chips" aria-hidden="true">
         <span>🎆 長岡花火</span><span>🌾 米百俵</span><span>🎏 錦鯉</span><span>♨️ 蓬平温泉</span>
@@ -939,6 +962,7 @@ button{ font-family: inherit; }
       <div class="header-btns">
         <button id="btn-sound" class="hbtn" type="button" aria-label="サウンドをオフにする">🔊</button>
         <button id="btn-help" class="hbtn" type="button" aria-label="あそびかた">？</button>
+        <button id="btn-settings-game" class="hbtn" type="button" aria-label="せってい">⚙️</button>
         <button id="btn-restart" class="hbtn" type="button" aria-label="タイトルにもどる">↺</button>
       </div>
     </header>
@@ -1148,6 +1172,21 @@ function rollDie(){
 let audioCtx = null;
 let soundOn = true;
 try { soundOn = localStorage.getItem('nagaoka-sugoroku-sound') !== 'off'; } catch (e) {}
+
+// CPUメッセージが自動で閉じるまでの秒数（0 = 自動で閉じない「とまらない」）
+const CPU_WAIT_OPTIONS = [3, 5, 8, 0];
+const CPU_WAIT_DEFAULT = 5;
+let cpuWaitSec = CPU_WAIT_DEFAULT;
+try {
+  const rawWait = localStorage.getItem('nagaoka-sugoroku-cpu-wait');
+  if (rawWait !== null && CPU_WAIT_OPTIONS.indexOf(Number(rawWait)) >= 0) cpuWaitSec = Number(rawWait);
+} catch (e) {}
+function saveCpuWait(){ try { localStorage.setItem('nagaoka-sugoroku-cpu-wait', String(cpuWaitSec)); } catch (e) {} }
+// mult は目安の倍率（1 = ふつうのマス、カードは長め、など）。0秒設定なら自動で閉じない
+function cpuWaitMs(mult){
+  if (!(cpuWaitSec > 0)) return 0;
+  return Math.round(cpuWaitSec * 1000 * (mult || 1));
+}
 
 function unlockAudio(){
   if (!soundOn) return null;
@@ -1495,6 +1534,50 @@ function openHowto(){
   '<p class="howto-note">※ 長岡市の観光・歴史・特産をもとにしたファンメイドのすごろくです。おみやげやカードの内容は一例です。</p>' +
   '<div class="m-actions"><button class="btn btn-primary btn-next" type="button" data-close>とじる</button></div>';
   Modal.open(html, { cls: 'howto-modal', backdropClose: false });
+}
+
+function cpuWaitHint(){
+  return cpuWaitSec > 0
+    ? 'CPUのマス・カード・ゴールのお知らせが、自動で閉じるまでの時間です（カードは少し長め）。'
+    : '「とまらない」：CPUのお知らせは「つぎへ」を押すまで閉じません。';
+}
+
+function openSettings(){
+  const segHtml = (action, options, current) =>
+    '<div class="seg' + (action === 'set-wait' ? ' seg-wait' : '') + '" role="group">' +
+      options.map((o) => '<button type="button" data-action="' + action + '" data-value="' + o.v + '" class="' + (String(o.v) === String(current) ? 'on' : '') + '">' + o.t + '</button>').join('') +
+    '</div>';
+  const html =
+    '<div class="m-head-simple">' +
+      '<div class="m-kicker center">⚙️ せってい</div>' +
+      '<h3 class="m-title center" id="modal-title">あそびの設定</h3>' +
+    '</div>' +
+    '<div class="set-row"><div class="set-label"><span>🔊</span> サウンド</div>' +
+      segHtml('set-sound', [{ v: 'on', t: 'オン' }, { v: 'off', t: 'オフ' }], soundOn ? 'on' : 'off') +
+    '</div>' +
+    '<div class="set-row"><div class="set-label"><span>💬</span> CPUのメッセージ（自動で消えるまで）</div>' +
+      segHtml('set-wait', [{ v: 3, t: '3秒' }, { v: 5, t: '5秒' }, { v: 8, t: '8秒' }, { v: 0, t: 'とまらない' }], cpuWaitSec) +
+      '<p class="set-hint" id="set-wait-hint">' + cpuWaitHint() + '</p>' +
+    '</div>' +
+    '<p class="set-note">※ 設定はこの端末のブラウザに自動で保存されます。</p>' +
+    '<div class="m-actions"><button class="btn btn-primary btn-next" type="button" data-close>とじる</button></div>';
+  Modal.open(html, {
+    cls: 'settings-modal', backdropClose: true,
+    actions: {
+      'set-sound': (m, el) => {
+        setSound(el.dataset.value === 'on');
+        m.box.querySelectorAll('[data-action="set-sound"]').forEach((b) => b.classList.toggle('on', b === el));
+      },
+      'set-wait': (m, el) => {
+        cpuWaitSec = Number(el.dataset.value);
+        saveCpuWait();
+        m.box.querySelectorAll('[data-action="set-wait"]').forEach((b) => b.classList.toggle('on', b === el));
+        const hint = m.box.querySelector('#set-wait-hint');
+        if (hint) hint.textContent = cpuWaitHint();
+        if (soundOn) sfx.click();
+      }
+    }
+  });
 }
 
 /* =========================================================
@@ -1956,25 +2039,26 @@ function openTileFor(p, idx){
   if (t.type === 'card') { openCardTile(p, idx); return; }
   if (!G) return;
   G.phase = 'resolve'; refreshControls();
-  let badge = '', tone = 'plus', after = () => { if (G) nextTurn(); }, autoMs = 2300;
+  // autoMult は「CPUのメッセージ表示時間」の目安の倍率（設定 5秒 → ふつうのマスは約5秒）
+  let badge = '', tone = 'plus', after = () => { if (G) nextTurn(); }, autoMult = 1;
   if (t.type === 'start') {
-    badge = '🚉 スタート地点！'; tone = 'plus'; autoMs = 2000;
+    badge = '🚉 スタート地点！'; tone = 'plus'; autoMult = 0.9;
   } else if (t.type === 'plus') {
     p.kome += t.n;
     if (t.gift) p.gifts.push(t.gift);
     badge = '🌾 +' + t.n + '俵' + (t.gift ? ' ／ 🎁 おみやげ「' + t.gift + '」ゲット！' : '');
     tone = t.gift ? 'gift' : 'plus';
     sfx.plus();
-    autoMs = t.gift ? 2800 : 2300;
+    autoMult = t.gift ? 1.15 : 1;
   } else if (t.type === 'minus') {
     const dec = Math.min(p.kome, t.n);
     p.kome -= dec;
     badge = dec > 0 ? '🌾 −' + dec + '俵' : '🌾 0俵（お財布は空っぽ…でもセーフ！）';
-    tone = 'minus'; sfx.minus(); autoMs = 2400;
+    tone = 'minus'; sfx.minus(); autoMult = 1;
   } else if (t.type === 'rest') {
     p.rest = 1;
     badge = '😴 1回休み';
-    tone = 'rest'; sfx.rest(); autoMs = 2500;
+    tone = 'rest'; sfx.rest(); autoMult = 1.05;
   } else if (t.type === 'move') {
     const up = t.move > 0;
     badge = up ? '➡️ ' + t.move + 'マス進む！' : '⬅️ ' + (-t.move) + 'マスもどる…';
@@ -1983,11 +2067,11 @@ function openTileFor(p, idx){
       if (!G) return;
       movePlayerSteps(p, clamp(p.pos + t.move, 0, GOAL), () => landAndResolve(p));
     };
-    autoMs = 2400;
+    autoMult = 1;
   }
   if (!G) return;
   renderPlayers(); renderTokens();
-  const wait = p.cpu ? autoMs * speed : 0;
+  const wait = p.cpu ? Math.round(cpuWaitMs(autoMult) * speed) : 0;
   Modal.open(tileModalHtml(p, t, idx, badge, tone, 'つぎへ ▶', { autoMs: wait }), {
     cls: 'tile-modal', autoMs: wait, onClose: after
   });
@@ -2074,11 +2158,11 @@ function openCardTile(p, idx){
     const res = applyCardEffect(p, card);
     renderPlayers(); renderTokens();
     sfx.card();
-    const wait = p.cpu ? 4000 * speed : 0;
+    const wait = p.cpu ? Math.round(cpuWaitMs(1.2) * speed) : 0;
     m.replace(cardModalHtml(p, card, res, wait), { cls: 'card-modal', autoMs: wait, onClose: res.after });
   };
   if (p.cpu) {
-    const wait = 1250 * speed;
+    const wait = Math.round(cpuWaitMs(0.6) * speed);
     Modal.open(tileModalHtml(p, t, idx, '🎴 ハプニングカードを引く！', 'card', 'カードを引く', { action: 'draw', autoMs: wait }), {
       cls: 'tile-modal', autoActionMs: wait, autoAction: doDraw, actions: { draw: doDraw }
     });
@@ -2100,7 +2184,7 @@ function onGoal(p){
   const giftsBonus = p.gifts.length * GIFT_VALUE;
   const total = totalScore(p);
   const giftsTxt = p.gifts.length ? p.gifts.length + '個 × 2俵 = +' + giftsBonus + '俵' : 'なし（0俵）';
-  const autoMs = p.cpu ? 3400 * speed : 0;
+  const autoMs = p.cpu ? Math.round(cpuWaitMs(1.15) * speed) : 0;
   const html =
     playerBarHtml(p, 'がゴール！') +
     '<div class="goal-deco" aria-hidden="true"><span>🎆</span><span>✨</span><span>🎇</span></div>' +
@@ -2180,12 +2264,13 @@ function updateSoundBtn(){
   b.textContent = soundOn ? '🔊' : '🔇';
   b.setAttribute('aria-label', soundOn ? 'サウンドをオフにする' : 'サウンドをオンにする');
 }
-function toggleSound(){
-  soundOn = !soundOn;
+function setSound(on){
+  soundOn = !!on;
   try { localStorage.setItem('nagaoka-sugoroku-sound', soundOn ? 'on' : 'off'); } catch (e) {}
   updateSoundBtn();
   if (soundOn) { unlockAudio(); sfx.click(); }
 }
+function toggleSound(){ setSound(!soundOn); }
 
 let restartArmed = false, restartTimer = null;
 function disarmRestart(){
@@ -2233,6 +2318,16 @@ function bindEvents(){
     showToast('🗑 保存データを消しました', 1600);
   });
   $('#btn-howto').addEventListener('click', () => { unlockAudio(); sfx.click(); openHowto(); });
+  $('#btn-settings').addEventListener('click', () => { unlockAudio(); sfx.click(); openSettings(); });
+  $('#btn-settings-game').addEventListener('click', () => {
+    if (!G || !Modal.closed) return;
+    if (G.phase === 'await-roll' && !G.players[G.current].cpu) {
+      if (soundOn) sfx.click();
+      openSettings();
+    } else {
+      showToast('お知らせが終わってから、もう一度おしてね', 1600);
+    }
+  });
   $('#btn-setup-back').addEventListener('click', () => { if (soundOn) sfx.click(); showScreen('title'); });
 
   $('#seg-count').addEventListener('click', (e) => {
@@ -2292,7 +2387,8 @@ window.__ng = {
   setSpeed(v){ speed = v; },
   forceDice(arr){ forcedDice = arr.slice(); },
   startGame, doRoll, showScreen, quitToTitle,
-  totalScore
+  openSettings, totalScore,
+  get cpuWaitSec(){ return cpuWaitSec; }
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
